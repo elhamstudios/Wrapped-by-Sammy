@@ -57,6 +57,17 @@ input,textarea,select{width:100%;padding:10px;border:1.5px solid #e2c5d4;border-
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{border:1.5px solid var(--bk);border-radius:12px;padding:10px;background:#fff8fc}.stat b{display:block;font:800 22px var(--serif);color:var(--pkd)}.stat small{color:var(--mut);font-size:11px}
 .ord{border:1px solid #e2c5d4;border-radius:10px;padding:10px;margin:8px 0;font-size:13px;line-height:1.5}.h3{font:800 18px var(--serif);margin:18px 0 6px}
 #adminBtn{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:10;padding:7px 14px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+/* Keep the original logo completely unobstructed during the intro. */
+.cinematic-container,
+.slide-image-mask,
+.grid-horizontal-line,
+.grid-lines{
+  display:none !important;
+}
+#hero{height:100vh !important;min-height:100svh;}
+#webgl{z-index:1;}
+.main-header{z-index:20;}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@300;400;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 <style>
