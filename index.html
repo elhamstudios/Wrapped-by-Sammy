@@ -186,11 +186,12 @@ body.in-shop #fit{display:block}
 .fit-head{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 0 12px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#f94fae;font-weight:600}
 .fit-head button{background:none;color:#fff;border:0;font-size:20px;line-height:1;padding:0 8px;border-radius:0}
 #fitCanvas{display:block;width:100%;height:170px;touch-action:none}
-.fit-label{padding:0 8px 6px;font-size:10.5px;color:#e6d3de;text-align:center;min-height:28px;line-height:1.3}
+ .fit-label{padding:0 8px 6px;font-size:10.5px;color:#e6d3de;text-align:center;min-height:28px;line-height:1.3}
+#fitRemove{display:block;width:calc(100% - 16px);margin:0 8px 8px;padding:7px 5px;border:1px solid rgba(249,79,174,.65);border-radius:9px;background:rgba(249,79,174,.12);color:#ffd9eb;font:600 10px 'Outfit',sans-serif;cursor:pointer}#fitRemove:disabled{opacity:.35;cursor:default}
 .fit-sw{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 6px 8px}
 .fit-sw i{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;display:block}
 .fit-sw i.on{border-color:#f94fae;box-shadow:0 0 8px #f94fae}
-#fit.min{width:auto}#fit.min #fitCanvas,#fit.min .fit-label,#fit.min .fit-sw{display:none}
+#fit.min{width:auto}#fit.min #fitCanvas,#fit.min .fit-label,#fit.min #fitRemove,#fit.min .fit-sw{display:none}
 #adminBtn{top:calc(64px + env(safe-area-inset-top,0px));bottom:auto;left:12px}
 #dashBtn{top:calc(64px + env(safe-area-inset-top,0px));bottom:auto;left:132px}
 @media (min-width:821px){#fit{width:230px}#fitCanvas{height:290px}.fit-label{font-size:12px}.fit-sw i{width:22px;height:22px}}
@@ -244,6 +245,7 @@ body.in-shop #fit{display:block}
   <div class="fit-head"><span>Try it on</span><button id="fitToggle" type="button" aria-label="Minimise">–</button></div>
   <canvas id="fitCanvas"></canvas>
   <div class="fit-label" id="fitLabel">Add a headwrap, scotch or pins to see them on the model</div>
+  <button id="fitRemove" type="button" disabled>Remove current item</button>
   <div class="fit-sw" id="fitColours"></div>
   <div class="fit-sw" id="fitSkin"></div>
 </div>
@@ -292,7 +294,7 @@ const DEF=[
 {id:"d5",name:"Combo 1",description:"2 headwraps + large pins",price:100,category:"combo",image_url:"stack.jpg"},
 {id:"d6",name:"Combo 2",description:"3 headwraps",price:115,category:"combo",image_url:"stack.jpg"},
 {id:"d7",name:"Combo 3",description:"3 headwraps + pins",price:120,category:"combo",image_url:"pins.jpg"}];
-let P=DEF,cart={},draft=[],removed=[],sb=null,activeWearId=null;
+let P=DEF,cart={},draft=[],removed=[],sb=null,activeWearId=null;window.__tryOnCleared=false;
 const normPh=x=>{x=x.replace(/\D/g,"");return x.startsWith("0")?"27"+x.slice(1):x};
 const R=n=>"R"+Number(n),isC=p=>p.category==="combo",isId=s=>/^[0-9a-f-]{36}$/.test(String(s));
 function esc(s){const d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
@@ -328,7 +330,8 @@ function upd(){
   $("bar").style.display="block";$("sum").textContent=n;$("sum").style.display=n?"grid":"none";
   window.dispatchEvent(new CustomEvent("cartchange",{detail:{items:P.filter(p=>cart[p.id]).map(p=>({id:p.id,name:p.name,desc:p.description||"",qty:cart[p.id],combo:isC(p)})),activeId:activeWearId}}));
 }
-$("shop").onclick=e=>{const id=e.target.dataset.a;if(id){cart[id]=(cart[id]||0)+1;activeWearId=id;upd();$("viewCart").animate([{transform:"scale(1)"},{transform:"scale(1.25)"},{transform:"scale(1)"}],{duration:260})}};
+window.addEventListener("tryonremove",()=>{activeWearId=null;window.__tryOnCleared=true;upd()});
+$("shop").onclick=e=>{const id=e.target.dataset.a;if(id){cart[id]=(cart[id]||0)+1;activeWearId=id;const chosen=P.find(x=>String(x.id)===String(id));if(chosen&&/head\s*wrap|scotch|tartan/i.test(chosen.name+" "+(chosen.description||"")))window.__tryOnCleared=false;upd();$("viewCart").animate([{transform:"scale(1)"},{transform:"scale(1.25)"},{transform:"scale(1)"}],{duration:260})}};
 function cartRender(){
   const items=P.filter(p=>cart[p.id]);
   $("cartList").innerHTML=items.map(p=>`<div class="row"><span>${esc(p.name)} · ${R(p.price)}</span><button class="g" data-m="${p.id}">−</button><b>${cart[p.id]}</b><button class="g" data-p="${p.id}">+</button></div>`).join("")||"<p>Your order is empty.</p>";
@@ -338,7 +341,7 @@ function cartRender(){
 }
 $("viewCart").onclick=()=>{cartRender();$("cErr").textContent="";$("cartPan").style.display="flex"};
 $("closeCart").onclick=()=>$("cartPan").style.display="none";
-$("cartList").onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;if(m){cart[m]--;if(cart[m]<=0){delete cart[m];if(activeWearId===m)activeWearId=null}}if(p){cart[p]++;activeWearId=p}if(m||p){if(!activeWearId||!cart[activeWearId])activeWearId=P.find(x=>cart[x.id]&&/head\\s*wrap|scotch|tartan/i.test(x.name+" "+(x.description||"")) )?.id||null;cartRender()}};
+$("cartList").onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;if(m){cart[m]--;if(cart[m]<=0){delete cart[m];if(activeWearId===m)activeWearId=null}}if(p){cart[p]++;activeWearId=p;const chosen=P.find(x=>String(x.id)===String(p));if(chosen&&/head\s*wrap|scotch|tartan/i.test(chosen.name+" "+(chosen.description||"")))window.__tryOnCleared=false}if(m||p){if(!activeWearId||!cart[activeWearId])activeWearId=P.find(x=>cart[x.id]&&/head\\s*wrap|scotch|tartan/i.test(x.name+" "+(x.description||"")) )?.id||null;cartRender()}};
 let orderSending=false;
 $("send").onclick=async()=>{
   if(orderSending)return;
@@ -676,7 +679,7 @@ if(renderer)renderer.render(scene,camera);
 function initFit(){
 const box=document.getElementById('fit'),cv=document.getElementById('fitCanvas');
 if(!box||!cv)return;
-const label=document.getElementById('fitLabel'),colBox=document.getElementById('fitColours'),skinBox=document.getElementById('fitSkin');
+const label=document.getElementById('fitLabel'),colBox=document.getElementById('fitColours'),skinBox=document.getElementById('fitSkin'),removeBtn=document.getElementById('fitRemove');
 const PAL=[{n:'Black',h:'#141414'},{n:'Navy',h:'#16275a'},{n:'Sky blue',h:'#7ec3f2'},{n:'Red',h:'#d3202e'},{n:'Hot pink',h:'#f94fae'},{n:'Yellow',h:'#f2c230'},{n:'Green',h:'#1f8a4c'},{n:'Purple',h:'#6a2c91'},{n:'Cream',h:'#f1e4cf'}];
 const SKINS=['#f1c8a8','#c68b5d','#8d5a3b','#4a2c1d'];
 let colIdx=0,skinIdx=2,pulse=0,st={slots:[],pins:0,big:false};
@@ -752,10 +755,11 @@ pinsG.children.forEach((p,i)=>{p.visible=i<Math.min(8,3+st.pins*2);p.scale.setSc
 if(st.pins)names.push((st.big?'Big':'Small')+' pins');
 label.textContent=names.length?'Wearing: '+names.join(' + '):'Add a headwrap, scotch or pins to see them on the model';
 pulse=1;
+removeBtn.disabled=st.slots.length===0;
 }
 window.addEventListener('cartchange',e=>{
 const data=e.detail||{},items=Array.isArray(data)?data:(data.items||[]);
-const active=items.find(it=>String(it.id)===String(data.activeId))||items.find(it=>/head\\s*wrap|scotch|tartan/i.test(it.name+" "+it.desc));
+const active=window.__tryOnCleared?null:(active=items.find(it=>String(it.id)===String(data.activeId))||items.find(it=>/head\\s*wrap|scotch|tartan/i.test(it.name+" "+it.desc)));
 let pins=0,big=false;
 items.forEach(it=>{const txt=it.name+" "+it.desc;if(/pins?/i.test(txt)){pins+=it.qty;if(/large|big/i.test(txt))big=true}});
 let slots=[];
@@ -765,6 +769,7 @@ slots=[{t:/scotch|tartan/i.test(txt)}];
 }
 st={slots,pins,big};applyState();
 });
+removeBtn.addEventListener('click',()=>{if(!removeBtn.disabled)window.dispatchEvent(new CustomEvent('tryonremove'))});
 // colour + skin pickers
 colBox.innerHTML=PAL.map((c,i)=>`<i data-c="${i}" title="${c.n}" style="background:${c.h}"></i>`).join('');
 skinBox.innerHTML=SKINS.map((c,i)=>`<i data-s="${i}" title="Skin tone" style="background:${c}"></i>`).join('');
