@@ -361,7 +361,9 @@ function cartRender(){
 $("viewCart").onclick=()=>{cartRender();$("cErr").textContent="";$("cartPan").style.display="flex"};
 $("closeCart").onclick=()=>$("cartPan").style.display="none";
 $("cartList").onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;if(m){cart[m]--;if(cart[m]<=0)delete cart[m]}if(p)cart[p]++;if(m||p)cartRender()};
-$("send").onclick=()=>{
+let orderSending=false;
+$("send").onclick=async()=>{
+  if(orderSending)return;
   const items=P.filter(p=>cart[p.id]);if(!items.length){$("cErr").textContent="Your order is empty.";return}
   const nm=$("cName").value.trim(),ph=$("cPhone").value.trim(),em=$("cEmail").value.trim();
   if(!nm){$("cErr").textContent="Please enter your name.";return}
@@ -374,8 +376,19 @@ $("send").onclick=()=>{
   if(window.__wear)m+="\nMain colour: "+window.__wear.name;
   if($("cColour").value.trim())m+="\nColours: "+$("cColour").value.trim();
   if($("cNote").value.trim())m+="\nNotes: "+$("cNote").value.trim();
-  if(sb)sb.from("orders").insert({customer_name:nm,phone:normPh(ph),email:em||null,items:items.map(p=>({name:p.name,qty:cart[p.id],price:p.price})),total:t,colours:[$("cColour").value.trim(),window.__wear?window.__wear.name:""].filter(Boolean).join(" · ")||null,notes:$("cNote").value.trim()||null}).then(()=>{},()=>{});
-  const a=document.createElement("a");a.href="https://wa.me/"+WA+"?text="+encodeURIComponent(m);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+  const a=document.createElement("a");a.href="https://wa.me/"+WA+"?text="+encodeURIComponent(m);a.target="_blank";a.rel="noopener";
+  document.body.appendChild(a);a.click();a.remove();
+  orderSending=true;$("send").disabled=true;
+  try{
+    if(sb){
+      const {error}=await sb.from("orders").insert({customer_name:nm,phone:normPh(ph),email:em||null,items:items.map(p=>({name:p.name,qty:cart[p.id],price:p.price})),total:t,colours:[$("cColour").value.trim(),window.__wear?window.__wear.name:""].filter(Boolean).join(" · ")||null,notes:$("cNote").value.trim()||null});
+      if(error)throw error;
+    }
+    $("cErr").textContent=sb?"Order sent to WhatsApp and saved.":"WhatsApp opened. Store database is not connected.";
+    cart={};upd();cartRender();
+  }catch(err){
+    $("cErr").textContent="WhatsApp opened, but the order could not be saved to the store: "+(err.message||"Please tell Sammy your order was sent.");
+  }finally{orderSending=false;$("send").disabled=false}
 };
 /* owner login (Supabase Auth) */
 $("ownerLink").onclick=()=>{
@@ -441,8 +454,9 @@ async function openDash(){
   $("dashPan").style.display="flex";$("dashBody").innerHTML="<p>Loading…</p>";
   const [o,v]=await Promise.all([sb.from("orders").select("*").order("created_at",{ascending:false}).limit(1000),sb.from("visits").select("*",{count:"exact",head:true})]);
   if(o.error){$("dashBody").innerHTML="<p class='err'>Could not load: "+esc(o.error.message)+". Run the latest setup.sql in Supabase and make sure you are signed in as an owner.</p>";return}
-  const D=o.data,now=Date.now(),day=864e5;
-  const rev=D.reduce((a,x)=>a+Number(x.total),0),today=D.filter(x=>now-new Date(x.created_at)<day).length,week=D.filter(x=>now-new Date(x.created_at)<7*day).length;
+  const D=o.data||[],now=Date.now(),day=864e5;
+  const age=x=>now-new Date(x.created_at).getTime();
+  const rev=D.reduce((a,x)=>a+(Number(x.total)||0),0),today=D.filter(x=>age(x)>=0&&age(x)<day).length,week=D.filter(x=>age(x)>=0&&age(x)<7*day).length;
   const cu={};D.forEach(x=>{const k=x.phone||x.customer_name;const c=cu[k]=cu[k]||{name:x.customer_name,phone:x.phone||"",n:0,t:0};c.n++;c.t+=Number(x.total)});
   const cl=Object.values(cu).sort((a,b)=>b.t-a.t),rep=cl.filter(c=>c.n>1).length;
   const pc={};D.forEach(x=>(x.items||[]).forEach(i=>pc[i.name]=(pc[i.name]||0)+i.qty));
