@@ -759,7 +759,7 @@ removeBtn.disabled=st.slots.length===0;
 }
 window.addEventListener('cartchange',e=>{
 const data=e.detail||{},items=Array.isArray(data)?data:(data.items||[]);
-const active=window.__tryOnCleared?null:(active=items.find(it=>String(it.id)===String(data.activeId))||items.find(it=>/head\\s*wrap|scotch|tartan/i.test(it.name+" "+it.desc)));
+const active=window.__tryOnCleared?null:(items.find(it=>String(it.id)===String(data.activeId))||items.find(it=>/head\\s*wrap|scotch|tartan/i.test(it.name+" "+it.desc)));
 let pins=0,big=false;
 items.forEach(it=>{const txt=it.name+" "+it.desc;if(/pins?/i.test(txt)){pins+=it.qty;if(/large|big/i.test(txt))big=true}});
 let slots=[];
