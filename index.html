@@ -292,7 +292,7 @@ const DEF=[
 {id:"d5",name:"Combo 1",description:"2 headwraps + large pins",price:100,category:"combo",image_url:"stack.jpg"},
 {id:"d6",name:"Combo 2",description:"3 headwraps",price:115,category:"combo",image_url:"stack.jpg"},
 {id:"d7",name:"Combo 3",description:"3 headwraps + pins",price:120,category:"combo",image_url:"pins.jpg"}];
-let P=DEF,cart={},draft=[],removed=[],sb=null;
+let P=DEF,cart={},draft=[],removed=[],sb=null,activeWearId=null;
 const normPh=x=>{x=x.replace(/\D/g,"");return x.startsWith("0")?"27"+x.slice(1):x};
 const R=n=>"R"+Number(n),isC=p=>p.category==="combo",isId=s=>/^[0-9a-f-]{36}$/.test(String(s));
 function esc(s){const d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
@@ -326,9 +326,9 @@ async function load(){
 function upd(){
   const n=Object.values(cart).reduce((a,b)=>a+b,0),t=P.reduce((a,p)=>a+(cart[p.id]||0)*p.price,0);
   $("bar").style.display="block";$("sum").textContent=n;$("sum").style.display=n?"grid":"none";
-  window.dispatchEvent(new CustomEvent("cartchange",{detail:P.filter(p=>cart[p.id]).map(p=>({name:p.name,desc:p.description||"",qty:cart[p.id],combo:isC(p)}))}));
+  window.dispatchEvent(new CustomEvent("cartchange",{detail:{items:P.filter(p=>cart[p.id]).map(p=>({id:p.id,name:p.name,desc:p.description||"",qty:cart[p.id],combo:isC(p)})),activeId:activeWearId}}));
 }
-$("shop").onclick=e=>{const id=e.target.dataset.a;if(id){cart[id]=(cart[id]||0)+1;upd();$("viewCart").animate([{transform:"scale(1)"},{transform:"scale(1.25)"},{transform:"scale(1)"}],{duration:260})}};
+$("shop").onclick=e=>{const id=e.target.dataset.a;if(id){cart[id]=(cart[id]||0)+1;activeWearId=id;upd();$("viewCart").animate([{transform:"scale(1)"},{transform:"scale(1.25)"},{transform:"scale(1)"}],{duration:260})}};
 function cartRender(){
   const items=P.filter(p=>cart[p.id]);
   $("cartList").innerHTML=items.map(p=>`<div class="row"><span>${esc(p.name)} · ${R(p.price)}</span><button class="g" data-m="${p.id}">−</button><b>${cart[p.id]}</b><button class="g" data-p="${p.id}">+</button></div>`).join("")||"<p>Your order is empty.</p>";
@@ -338,7 +338,7 @@ function cartRender(){
 }
 $("viewCart").onclick=()=>{cartRender();$("cErr").textContent="";$("cartPan").style.display="flex"};
 $("closeCart").onclick=()=>$("cartPan").style.display="none";
-$("cartList").onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;if(m){cart[m]--;if(cart[m]<=0)delete cart[m]}if(p)cart[p]++;if(m||p)cartRender()};
+$("cartList").onclick=e=>{const m=e.target.dataset.m,p=e.target.dataset.p;if(m){cart[m]--;if(cart[m]<=0){delete cart[m];if(activeWearId===m)activeWearId=null}}if(p){cart[p]++;activeWearId=p}if(m||p){if(!activeWearId||!cart[activeWearId])activeWearId=P.find(x=>cart[x.id]&&/head\\s*wrap|scotch|tartan/i.test(x.name+" "+(x.description||"")) )?.id||null;cartRender()}};
 let orderSending=false;
 $("send").onclick=async()=>{
   if(orderSending)return;
@@ -754,22 +754,15 @@ label.textContent=names.length?'Wearing: '+names.join(' + '):'Add a headwrap, sc
 pulse=1;
 }
 window.addEventListener('cartchange',e=>{
-let hw=0,scotch=0,pins=0,big=false;
-(e.detail||[]).forEach(it=>{
-const txt=it.name+' '+it.desc,q=it.qty,m=txt.match(/(\d+)\s*head\s*wraps?/i);
-if(it.combo){
-if(m)hw+=q*parseInt(m[1],10);else if(/head\s*wrap/i.test(txt))hw+=q;
-if(/scotch|tartan/i.test(it.name))scotch+=q;
-if(/pins?/i.test(txt)){pins+=q;if(/large|big/i.test(txt))big=true}
-}else{
-if(/head\s*wrap/i.test(it.name))hw+=q;
-if(/scotch|tartan/i.test(it.name))scotch+=q;
-if(/pins?/i.test(it.name)){pins+=q;if(/large|big/i.test(it.name))big=true}
+const data=e.detail||{},items=Array.isArray(data)?data:(data.items||[]);
+const active=items.find(it=>String(it.id)===String(data.activeId))||items.find(it=>/head\\s*wrap|scotch|tartan/i.test(it.name+" "+it.desc));
+let pins=0,big=false;
+items.forEach(it=>{const txt=it.name+" "+it.desc;if(/pins?/i.test(txt)){pins+=it.qty;if(/large|big/i.test(txt))big=true}});
+let slots=[];
+if(active&&(/head\\s*wrap|scotch|tartan/i.test(active.name+" "+active.desc))){
+const txt=active.name+" "+active.desc;
+slots=[{t:/scotch|tartan/i.test(txt)}];
 }
-});
-const slots=[];
-for(let i=0;i<hw&&slots.length<3;i++)slots.push({t:false});
-for(let i=0;i<scotch&&slots.length<3;i++)slots.push({t:true});
 st={slots,pins,big};applyState();
 });
 // colour + skin pickers
