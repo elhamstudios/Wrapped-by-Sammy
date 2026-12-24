@@ -242,7 +242,7 @@ body.in-shop #fit{display:block}
 <footer><h4>Headwraps Available — DM to Order</h4>Handdesigned · Customised With Care<br>Your support will be highly appreciated · More information DM ME<br><br>Call / WhatsApp: <a id="waFoot" target="_blank" rel="noopener"></a><div class="thanks">Thank you ♡</div><div class="by">Website designed by <b>ELHAM STUDIOS</b></div><button id="ownerLink">Owner login</button></footer>
 </div>
 <div id="fit" aria-label="Try it on">
-  <div class="fit-head"><span>Try it on</span><button id="fitToggle" type="button" aria-label="Minimise">–</button></div>
+  <div class="fit-head"><span>Sammy · Try it on</span><button id="fitToggle" type="button" aria-label="Minimise">–</button></div>
   <canvas id="fitCanvas"></canvas>
   <div class="fit-label" id="fitLabel">Add a headwrap, scotch or pins to see them on the model</div>
   <button id="fitRemove" type="button" disabled>Remove current item</button>
@@ -694,18 +694,29 @@ const fill=new THREE.DirectionalLight('#ffd1ea',.7);fill.position.set(-2,0,3);sc
 const root=new THREE.Group();sc.add(root);
 const skin=new THREE.MeshStandardMaterial({color:SKINS[skinIdx],roughness:.55,metalness:.05});
 const dark=new THREE.MeshStandardMaterial({color:'#2a1710',roughness:.6});
-// body: bust, neck, head
-const pts=[[0,.12],[.95,.12],[1.02,.5],[.98,.85],[.8,1.08],[.42,1.2],[.2,1.28],[.19,1.34]].map(p=>new THREE.Vector2(p[0],p[1]));
-const torso=new THREE.Mesh(new THREE.LatheGeometry(pts,48),skin);torso.scale.set(1,1,.55);root.add(torso);
+// Sammy: feminine upper-body silhouette, shoulders, neck and head
+const pts=[[0,.08],[.58,.08],[.64,.28],[.52,.58],[.55,.76],[.72,.98],[.86,1.16],[.58,1.3],[.2,1.36]].map(p=>new THREE.Vector2(p[0],p[1]));
+const torso=new THREE.Mesh(new THREE.LatheGeometry(pts,64),skin);torso.scale.set(1,1,.58);root.add(torso);
+const shoulderMat=skin;
+const shoulders=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),shoulderMat);shoulders.scale.set(.88,.22,.34);shoulders.position.set(0,1.12,0);root.add(shoulders);
+[-1,1].forEach(sd=>{const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.55,6,12),skin);arm.position.set(sd*.78,.82,0);arm.rotation.z=-sd*.13;root.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),skin);hand.scale.set(.8,1.25,.7);hand.position.set(sd*.84,.48,.01);root.add(hand);});
+const topMat=new THREE.MeshStandardMaterial({color:'#8b315f',roughness:.82});
+const topPts=[[0,.12],[.59,.12],[.61,.3],[.5,.58],[.54,.76],[.7,.96],[.8,1.12],[.57,1.22],[.2,1.25]].map(p=>new THREE.Vector2(p[0],p[1]));
+const top=new THREE.Mesh(new THREE.LatheGeometry(topPts,64),topMat);top.scale.set(1.015,1,.59);top.position.y=-.015;root.add(top);
 const neck=new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,.5,24),skin);neck.position.y=1.42;root.add(neck);
 const head=new THREE.Group();head.position.y=1.85;root.add(head);
+const hairMat=new THREE.MeshStandardMaterial({color:'#21130f',roughness:.9});
+const hairBack=new THREE.Mesh(new THREE.SphereGeometry(.5,40,28),hairMat);hairBack.scale.set(.9,1.1,.95);hairBack.position.set(0,-.08,-.13);head.add(hairBack);
+[-1,1].forEach(sd=>{const lock=new THREE.Mesh(new THREE.SphereGeometry(.16,24,18),hairMat);lock.scale.set(.75,1.9,.8);lock.position.set(sd*.37,-.14,.02);head.add(lock);});
 const skull=new THREE.Mesh(new THREE.SphereGeometry(.5,48,36),skin);skull.scale.set(.84,1.04,.92);head.add(skull);
 [-1,1].forEach(sd=>{
 const ear=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),skin);ear.scale.set(.5,1,.8);ear.position.set(sd*.42,-.02,0);head.add(ear);
 });
 const nose=new THREE.Mesh(new THREE.SphereGeometry(.06,16,12),skin);nose.scale.set(1,1.4,1.3);nose.position.set(0,-.1,.46);head.add(nose);
 const lips=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshStandardMaterial({color:'#b23a5a',roughness:.4}));lips.scale.set(1.6,.5,.7);lips.position.set(0,-.27,.42);head.add(lips);
-const eyes=[-1,1].map(sd=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.03,12,10),dark);e.position.set(sd*.16,.02,.42);head.add(e);return e});
+const browMat=new THREE.MeshStandardMaterial({color:'#38221b',roughness:.8});
+[-1,1].forEach(sd=>{const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.12,3,8),browMat);brow.position.set(sd*.16,.105,.415);brow.rotation.z=sd*.12;head.add(brow);});
+const eyes=[-1,1].map(sd=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.034,16,12),dark);e.scale.set(1.35,.8,.65);e.position.set(sd*.16,.02,.42);head.add(e);return e});
 // fabric materials
 const tc=document.createElement('canvas');tc.width=tc.height=128;const tx=tc.getContext('2d');
 tx.fillStyle='#b0121f';tx.fillRect(0,0,128,128);
